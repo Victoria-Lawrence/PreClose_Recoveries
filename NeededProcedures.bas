@@ -90,7 +90,7 @@ Private Sub SetNewFacilityRecoveryFormula( _
     wkMain.Range("D" & newFacilityMainRow).Formula = formulaText
 End Sub
 
-Public Sub PullWbRecoveries(macroBook As Workbook, facStr As String, rowIndex As Integer)
+Public Sub PullWbRecoveries(macroBook As Workbook, facStr As String, rowIndex As Long)
 
     Dim src As Workbook, wkMain As Worksheet
     Dim rootPath As String
@@ -102,7 +102,7 @@ Public Sub PullWbRecoveries(macroBook As Workbook, facStr As String, rowIndex As
     wkMain.Range("D" & rowIndex).Value = src.Worksheets("1 - Executive Summary").Range("D7").Value
     src.Close SaveChanges:=False
 End Sub
-Public Sub PullWbNew(macroBook As Workbook, facStr As String, rowIndex As Integer)
+Public Sub PullWbNew(macroBook As Workbook, facStr As String, rowIndex As Long)
 
     Dim src As Workbook, wkMain As Worksheet
     Dim rootPath As String
