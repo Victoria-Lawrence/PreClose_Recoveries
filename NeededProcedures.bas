@@ -1,17 +1,93 @@
 Attribute VB_Name = "NeededProcedures"
-Public Sub wkAutoClosePull() ' Uses the items filled on the Mapping page to pull in the correct values for previous month Autoclose
+Public Sub wkAutoClosePull()
+    'Uses the items filled on the Mapping page to pull in
+    'the correct values for previous month Autoclose.
+    '
+    'Mapping worksheet:
+    'Column A = Mimicked facility workbook abbreviation
+    'Column B = Mimicked facility row on MAIN
+    'Column C = New facility workbook abbreviation
+    'Column D = New facility row on MAIN
+    'Column E = Optional manual recovery percentage override
+
     Dim thisWb As Workbook
-    Set thisWb = Application.Workbooks("PreClose Recoveries PB.xlsm")
+    Dim wsMapping As Worksheet
+    Dim cel As Range
+
     Dim mirrorCount As Long
-    mirrorCount = thisWb.Worksheets("Mapping").Cells(Rows.Count, 2).End(xlUp).Row
-    For Each cel In thisWb.Worksheets("Mapping").Range("A2:A" & mirrorCount)
-        Call PullWbRecoveries(thisWb, cel.Value, cel.Offset(0, 1).Value) 'cel.Value contains the facility abbreviation on the macro book Mapping tab column B
-        Call PullWbNew(thisWb, cel.Offset(0, 2).Value, cel.Offset(0, 3).Value) 'cel.Value contains the facility abbreviation on the macro book Mapping tab column B
-        Next cel
-    'For Each cel In thisWb.Worksheets("Mapping").Range("E2:E" & mirrorCount)
-    '    Call PullWbNew(thisWb, cel.Value, cel.Offset(0, 1).Value) 'cel.Value contains the facility abbreviation on the macro book Mapping tab column B
-    '    Next cel
-    
+    Dim mappingRow As Long
+    Dim mimickedMainRow As Long
+    Dim newFacilityMainRow As Long
+
+    Set thisWb = Application.Workbooks("PreClose Recoveries PB.xlsm")
+    Set wsMapping = thisWb.Worksheets("Mapping")
+
+    mirrorCount = wsMapping.Cells(wsMapping.Rows.Count, 2).End(xlUp).Row
+
+    For Each cel In wsMapping.Range("A2:A" & mirrorCount)
+
+        mappingRow = cel.Row
+        mimickedMainRow = CLng(cel.Offset(0, 1).Value)
+        newFacilityMainRow = CLng(cel.Offset(0, 3).Value)
+
+        'Pull Previous Month AR for the mimicked facility.
+        Call PullWbRecoveries( _
+            thisWb, _
+            CStr(cel.Value), _
+            mimickedMainRow)
+
+        'Pull Previous Month AR for the new facility.
+        Call PullWbNew( _
+            thisWb, _
+            CStr(cel.Offset(0, 2).Value), _
+            newFacilityMainRow)
+
+        'Set the new facility recovery formula.
+        '
+        'If Mapping column E contains a percentage,
+        'the manual percentage is used.
+        '
+        'If Mapping column E is blank,
+        'the percentage from the matching mimicked
+        'facility on MAIN is used.
+        Call SetNewFacilityRecoveryFormula( _
+            thisWb, _
+            mappingRow, _
+            mimickedMainRow, _
+            newFacilityMainRow)
+
+    Next cel
+End Sub
+
+Private Sub SetNewFacilityRecoveryFormula( _
+    ByVal macroBook As Workbook, _
+    ByVal mappingRow As Long, _
+    ByVal mimickedMainRow As Long, _
+    ByVal newFacilityMainRow As Long)
+
+    Dim wkMain As Worksheet
+    Dim wsMapping As Worksheet
+    Dim formulaText As String
+
+    Set wkMain = macroBook.Worksheets("MAIN")
+    Set wsMapping = macroBook.Worksheets("Mapping")
+
+    'New facility layout on MAIN:
+    'Column C = Previous Month AR
+    'Column D = This Month Recovery
+    '
+    'Mimicked facility layout on MAIN:
+    'Column E = Calculated recovery percentage
+    '
+    'Mapping column E:
+    'Optional manual percentage override
+
+    formulaText = "=C" & newFacilityMainRow & _
+                  "*IF(Mapping!E" & mappingRow & "=""""," & _
+                  "E" & mimickedMainRow & "," & _
+                  "Mapping!E" & mappingRow & ")"
+
+    wkMain.Range("D" & newFacilityMainRow).Formula = formulaText
 End Sub
 
 Public Sub PullWbRecoveries(macroBook As Workbook, facStr As String, rowIndex As Integer)
