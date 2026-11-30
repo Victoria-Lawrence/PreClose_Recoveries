@@ -133,33 +133,46 @@ Public Sub CopyMain()
     NewSheet.Name = newSheetName
 End Sub
 Public Sub CopyValuesOnly()
+
     Dim thisWb As Workbook
+    Dim wkMain As Worksheet
     Dim NewFacCell As Range
+    Dim mirrorCount As Long
+    Dim NewFac As Long
+    Dim cel As Range
+
     Set thisWb = Application.Workbooks("PreClose Recoveries PB.xlsm")
-    Dim mirrorCount As Long: Dim NewFac As Long
-    mirrorCount = thisWb.Worksheets("MAIN").Cells(Rows.Count, 2).End(xlUp).Row
-    
-    
-' Find the cell in column D with the text "New Facilities"
-Set NewFacCell = thisWb.Worksheets("MAIN").Columns("A").Find( _
-                    What:="New Facilities", _
-                    LookIn:=xlValues, _
-                    LookAt:=xlWhole, _
-                    MatchCase:=False)
+    Set wkMain = thisWb.Worksheets("MAIN")
+
+    'Find the last New Facility row using column A
+    mirrorCount = wkMain.Cells(wkMain.Rows.Count, "A").End(xlUp).Row
+
+    'Find the "New Facilities" heading
+    Set NewFacCell = wkMain.Columns("A").Find( _
+        What:="New Facilities", _
+        LookIn:=xlValues, _
+        LookAt:=xlWhole, _
+        MatchCase:=False)
+
+    If NewFacCell Is Nothing Then
+        MsgBox """New Facilities"" could not be found on the MAIN worksheet.", _
+               vbExclamation, "Copy Recoveries"
+        Exit Sub
+    End If
+
     NewFac = NewFacCell.Row + 1
-'Will need to update as we get more facilities
-    Dim sourceCell As Range
-    Dim targetCell As Range
-    
-    
- '12.18.25 - VL: Created the Range for PB.
-For Each cel In thisWb.Worksheets("MAIN").Range("D" & NewFac & ":D" & mirrorCount)
-    Set sourceCell = cel
-    Set targetCell = cel.Offset(0, 1)
-    targetCell.Value = sourceCell.Value
-Next cel
-    ' Copy the value only
-    
+
+    'Make sure all recovery formulas have recalculated
+    wkMain.Calculate
+
+    'Copy the final recovery amount from D to E as a VALUE.
+    'This includes recoveries calculated using a manual override.
+    For Each cel In wkMain.Range("D" & NewFac & ":D" & mirrorCount)
+
+        wkMain.Cells(cel.Row, "E").Value = cel.Value
+
+    Next cel
+
 End Sub
 
 Sub InspectCell()
